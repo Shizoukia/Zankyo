@@ -124,6 +124,7 @@ pub(crate) struct Config {
     pub(crate) virtual_bus: Bus,
     #[serde(default)]
     pub(crate) icons: BTreeMap<usize, String>,
+    pub(crate) track_colors: BTreeMap<usize, u32>,
     pub(crate) balances: Vec<Balance>,
     pub(crate) language: String,
     pub(crate) volumes: BTreeMap<String, u8>,
@@ -168,6 +169,7 @@ impl Default for Config {
                 ..Bus::new("虚拟麦克风")
             },
             icons: Default::default(),
+            track_colors: Default::default(),
             balances: vec![Balance {
                 pair: [1, 2],
                 balance: 0,
@@ -265,6 +267,8 @@ pub(crate) struct Scene {
     apps: BTreeMap<String, usize>,
     #[serde(default)]
     icons: BTreeMap<usize, String>,
+    #[serde(default)]
+    track_colors: BTreeMap<usize, u32>,
     balances: Vec<Balance>,
     virtual_bus: Bus,
     mics: BTreeSet<String>,
@@ -285,6 +289,7 @@ impl Config {
             system_tracks: self.system_tracks.clone(),
             apps: self.apps.clone(),
             icons: self.icons.clone(),
+            track_colors: self.track_colors.clone(),
             balances: self.balances.clone(),
             virtual_bus: self.virtual_bus.clone(),
             mics: self.mic.devices.clone(),
@@ -312,6 +317,7 @@ impl Config {
         }
         self.apps = s.apps;
         self.icons = s.icons;
+        self.track_colors = s.track_colors;
         self.balances = s.balances;
         self.virtual_bus = s.virtual_bus;
         self.mic.devices = s.mics;
@@ -521,21 +527,16 @@ impl Config {
         self.chains.remove(id);
         self.unlink_device(id);
         self.custom.remove(id - 6);
-        self.microphones = std::mem::take(&mut self.microphones)
-            .into_iter()
-            .filter(|(k, _)| *k != id)
-            .map(|(k, v)| (if k > id { k - 1 } else { k }, v))
-            .collect();
-        self.system_tracks = std::mem::take(&mut self.system_tracks)
-            .into_iter()
-            .filter(|(k, _)| *k != id)
-            .map(|(k, v)| (if k > id { k - 1 } else { k }, v))
-            .collect();
-        self.icons = std::mem::take(&mut self.icons)
-            .into_iter()
-            .filter(|(k, _)| *k != id)
-            .map(|(k, v)| (if k > id { k - 1 } else { k }, v))
-            .collect();
+        fn remove_entry<T>(map: &mut BTreeMap<usize, T>, id: usize) {
+            map.remove(&id);
+            for (k, v) in map.split_off(&id) {
+                map.insert(k - 1, v);
+            }
+        }
+        remove_entry(&mut self.microphones, id);
+        remove_entry(&mut self.system_tracks, id);
+        remove_entry(&mut self.icons, id);
+        remove_entry(&mut self.track_colors, id);
         self.order.retain(|&v| v != id);
         for b in self
             .outputs

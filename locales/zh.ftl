@@ -313,3 +313,6 @@ up-to-date = 已是最新版本
 no-releases = 暂无可用版本
 update-error = 无法检查更新，请检查网络或用 gh 登录私有仓库
 release-page = 查看发布页
+track-color = 通道颜色
+master-color = 主控颜色
+theme-color-default = 跟随主题色

@@ -60,7 +60,7 @@ fn fader(ui: &mut Ui, b: &mut Bus, i: usize, stream: bool, ready: bool) -> bool 
                 p.rounded(Rect::new(x - 2., y, 4., h - 7. - y), 2., accent);
             }
             p.rounded(Rect::new(x - 12., y - 7., 24., 14.), 4., ink);
-            p.rounded(Rect::new(x - 8., y - 1., 16., 2.), 1., accent);
+            p.rounded(Rect::new(x - 8., y - 1., 16., 2.), 1., color);
         });
         if (r.pressed() || r.clicked())
             && let Some((_, y)) = ui.pointer()
@@ -184,7 +184,8 @@ impl Mixer {
                     for &i in tracks {
                         let name = self.cfg.track_name(i).to_owned();
                         let icon = self.cfg.track_icon(i);
-                        ui.key(i, |ui| {
+                        let theme = self.cfg.track_theme(ui.theme(), i);
+                        let card = |ui: &mut Ui| {
                             let tint = ui.theme().accent;
                             let grip = ui.theme().muted_foreground;
                             let dragging = i != 0
@@ -240,6 +241,8 @@ impl Mixer {
                                     if i < 6 {
                                         HITS.with_borrow_mut(|h| h[i] = header.rect());
                                     }
+                                    ui.context_menu(&header)
+                                        .children(|ui| self.cfg.color_menu(ui, i));
                                     if header.clicked() && self.nav.selection.is_none() {
                                         self.nav.visit(if i == 0 { 6 } else { track_page(i) }, 0);
                                     }
@@ -362,6 +365,8 @@ impl Mixer {
                                         self.port(ui, i);
                                     }
                                 });
+                            ui.context_menu(&area)
+                                .children(|ui| self.cfg.color_menu(ui, i));
                             if i != 0
                                 && let Some(balance::Cable(from)) =
                                     ui.drop_target::<balance::Cable>(&area).drop()
@@ -378,7 +383,8 @@ impl Mixer {
                             {
                                 moved = Some((id, i));
                             }
-                        });
+                        };
+                        ui.key(i, |ui| ui.with_theme(theme, card));
                     }
                     if tracks.len() < 6 {
                         ui.column()

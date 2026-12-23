@@ -41,8 +41,8 @@ jobs:
           if [[ -f /etc/apt/sources.list.d/ubuntu.sources ]]; then
             apt_opts+=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
           fi
-          sudo apt-get "${apt_opts[@]}" update
-          sudo apt-get "${apt_opts[@]}" install -y --no-install-recommends libpulse-dev libxcb1-dev libx11-xcb-dev libxkbcommon-x11-dev libxi-dev libxcursor-dev libxrandr-dev libwayland-dev libfontconfig1-dev fonts-dejavu-core fonts-noto-cjk libarchive-tools fakeroot zstd makepkg pacman-package-manager
+          sudo apt-get "${apt_opts[@]}" update -qq
+          sudo apt-get "${apt_opts[@]}" install -y --no-install-recommends libpulse-dev libxcb1-dev libx11-xcb-dev libxkbcommon-x11-dev libxi-dev libxcursor-dev libxrandr-dev libwayland-dev libfontconfig1-dev fonts-dejavu-core libarchive-tools fakeroot zstd makepkg pacman-package-manager
           sudo mkdir -p /var/lib/pacman
           sudo pacman -Q || sudo pacman-db-upgrade
           pacman -Q

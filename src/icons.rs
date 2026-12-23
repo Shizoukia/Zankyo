@@ -19,6 +19,48 @@ const SYMBOLS: [I; 15] = [
 ];
 
 impl Config {
+    pub fn track_theme(&self, theme: Theme, track: usize) -> Theme {
+        match self.track_colors.get(&track) {
+            Some(&rgb) => theme.with_accent(Color::hex(rgb)),
+            None => theme,
+        }
+    }
+
+    pub fn color_menu(&mut self, ui: &mut Ui, track: usize) {
+        ui.menu_label(t("通道颜色"));
+        ui.row().gap(3).px(6).py(4).children(|ui| {
+            for rgb in panels::ACCENTS {
+                let color = Color::hex(rgb);
+                let selected = self.track_colors.get(&track) == Some(&rgb);
+                let swatch = ui
+                    .canvas(23, 24)
+                    .focusable()
+                    .aria_role(cpui::accesskit::Role::Button)
+                    .aria_label(format!("#{rgb:06X}"))
+                    .paint(|p| {
+                        let center = (11.5, 12.);
+                        p.rounded(Rect::new(3.5, 4., 16., 16.), 8., color);
+                        if selected || p.response().hovered() || p.response().focused() {
+                            p.circle(center, 10., 1.5, p.theme().foreground);
+                        }
+                    });
+                #[cfg(test)]
+                if rgb == panels::ACCENTS[1] {
+                    COLOR_SWATCH.set(swatch.rect());
+                }
+                if swatch.clicked()
+                    || ui.key_pressed_on(&swatch, cpui::Key::Enter)
+                    || ui.key_pressed_on(&swatch, cpui::Key::Space)
+                {
+                    self.track_colors.insert(track, rgb);
+                }
+            }
+        });
+        if ui.menu_item(t("跟随主题色")).icon(I::RotateCcw).clicked() {
+            self.track_colors.remove(&track);
+        }
+    }
+
     pub fn track_icon(&self, track: usize) -> I {
         self.icons
             .get(&track)
@@ -36,7 +78,7 @@ impl Config {
 
     pub fn icon_picker(&mut self, ui: &mut Ui, track: usize) {
         let chosen = self.track_icon(track);
-        let mut style = ui.theme().with_font_size(19);
+        let mut style = self.track_theme(ui.theme(), track).with_font_size(19);
         style.foreground = style.accent;
         let trigger = ui.with_theme(style, |ui| {
             ui.button(t("更换图标"))

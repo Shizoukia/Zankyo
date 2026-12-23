@@ -1,6 +1,6 @@
 use super::*;
 use cpui::Appearance;
-const ACCENTS: [u32; 7] = [
+pub(super) const ACCENTS: [u32; 7] = [
     0x007aff, 0xfc772d, 0x53ccba, 0x956fff, 0xe76fa2, 0x39b974, 0xe3ae34,
 ];
 
@@ -90,6 +90,22 @@ fn row(ui: &mut Ui, title: &str, f: impl FnOnce(&mut Ui)) {
 fn toggle(ui: &mut Ui, value: &mut bool, label: &str) {
     ui.switch(value, "").aria_label(label);
 }
+pub(super) fn color_picker(ui: &mut Ui, value: Option<u32>) -> Option<u32> {
+    let mut color = value.map(Color::hex).unwrap_or(ui.theme().accent);
+    let changed = ui
+        .color_picker(&mut color)
+        .presets(&ACCENTS.map(Color::hex))
+        .changed();
+    if action(ui, I::RotateCcw, t("还原")) {
+        None
+    } else if changed {
+        let byte = |v: f32| (v * 255.).round() as u32;
+        Some(byte(color.r) << 16 | byte(color.g) << 8 | byte(color.b))
+    } else {
+        value
+    }
+}
+
 fn meter(ui: &mut Ui, title: &str, v: u8) {
     ui.row().w_fill().items_center().gap(10).children(|ui| {
         ui.text(title).text_size(12).muted();
@@ -324,27 +340,7 @@ impl Mixer {
             });
             ui.separator();
             row(ui, t("主题色"), |ui| {
-                let mut color = ui.theme().accent;
-
-                if ui
-                    .color_picker(&mut color)
-                    .presets(&ACCENTS.map(Color::hex))
-                    .changed()
-                {
-                    let byte = |v: f32| (v * 255.).round() as u32;
-                    self.cfg.accent =
-                        Some(byte(color.r) << 16 | byte(color.g) << 8 | byte(color.b));
-                }
-                if ui
-                    .button(t("还原"))
-                    .icon(I::RotateCcw)
-                    .icon_only()
-                    .tooltip(t("还原"))
-                    .ghost()
-                    .clicked()
-                {
-                    self.cfg.accent = None;
-                }
+                self.cfg.accent = color_picker(ui, self.cfg.accent);
             });
         });
     }

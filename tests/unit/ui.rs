@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 
 thread_local! {
     pub(crate) static CABLE_SELECT: RefCell<BTreeMap<cable::Cable,Rect>> = Default::default();
+    pub(crate) static BALANCE_BAR: Cell<Rect> = Default::default();
+    pub(crate) static COLOR_SWATCH: Cell<Rect> = Default::default();
     pub(crate) static ADD_INPUT: Cell<Rect> = Default::default();
     pub(crate) static MIC_GATE: Cell<Rect> = Default::default();
     pub(crate) static MIC_SEND: Cell<Rect> = Default::default();
@@ -88,10 +90,75 @@ fn quit_can_be_cancelled_then_confirmed_once() {
 }
 
 #[test]
+fn channel_colors_and_balance_follow_card_order() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = test_mixer(dir.path().join("mixer.json"));
+    app.cfg.language = "zh".into();
+    app.cfg.track_colors.insert(2, 0x53ccba);
+    app.cfg.balances[0].balance = 8;
+    let mut ctx = cpui::Context::new(app.cfg.themes().1);
+    let mut screen = cpui::Offscreen::new(940., 560., 1.).unwrap();
+    for _ in 0..3 {
+        ctx.frame(&mut screen, &mut app);
+    }
+    let game = HITS.with_borrow(|h| h[1]);
+    ctx.input.pointer = Some((game.x + 20., game.y + 10.));
+    ctx.input.secondary = true;
+    for _ in 0..3 {
+        ctx.frame(&mut screen, &mut app);
+    }
+    snapshot(&screen, "color-menu");
+    let swatch = COLOR_SWATCH.get();
+    assert!(swatch.w > 0.);
+    ctx.input.pointer = Some((swatch.x + 10., swatch.y + 12.));
+    for down in [true, false] {
+        ctx.input.down = down;
+        ctx.input.pressed = down;
+        ctx.input.released = !down;
+        ctx.frame(&mut screen, &mut app);
+    }
+    assert_eq!(
+        load(&app.path).unwrap().track_colors[&1],
+        panels::ACCENTS[1]
+    );
+    ctx.input.pointer = None;
+    ctx.input.push_key(cpui::Key::Escape);
+    ctx.frame(&mut screen, &mut app);
+    let mut ctx = cpui::Context::new(app.cfg.themes().1);
+    for reverse in [false, true] {
+        if reverse {
+            app.cfg.move_card(2, 1);
+        }
+        for _ in 0..3 {
+            ctx.frame(&mut screen, &mut app);
+        }
+        snapshot(&screen, if reverse { "colors-reverse" } else { "colors" });
+        let bar = BALANCE_BAR.get();
+        let y = (bar.y + bar.h / 2.) as usize;
+        let pixels = screen.snapshot();
+        let pixel = |part: f32| pixels.pixels[y * 940 + (bar.x + bar.w * part) as usize] & 0xffffff;
+        assert_eq!(pixel(0.2), app.cfg.track_colors[&app.cfg.order[1]]);
+        assert_eq!(pixel(0.8), app.cfg.track_colors[&app.cfg.order[2]]);
+        assert_eq!(app.cfg.balances[0].balance, 8);
+        if reverse {
+            ctx.input.pointer = Some((bar.x + bar.w * 0.75, bar.y + bar.h * 0.5));
+            ctx.input.down = true;
+            ctx.input.pressed = true;
+            ctx.frame(&mut screen, &mut app);
+            assert!(app.cfg.balances[0].balance > 40);
+            assert!(dsp::balance(&app.cfg, 2) > dsp::balance(&app.cfg, 1));
+        }
+    }
+}
+
+#[test]
 fn render_pages() {
     let dir = tempfile::tempdir().unwrap();
     let mut app = test_mixer(dir.path().join("mixer.json"));
     app.cfg.chains[5] = preset(1);
+    app.cfg
+        .track_colors
+        .extend([(1, 0xfc772d), (2, 0x39b974), (3, 0x956fff), (5, 0xe76fa2)]);
     app.state.apps.insert("sample".into(), "Player".into());
     app.state
         .inputs

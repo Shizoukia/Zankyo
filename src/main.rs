@@ -289,6 +289,12 @@ impl Mixer {
         let theme = ui.theme();
         let (shift, alpha) = self.nav.motion(ui);
         let loc = self.nav.current;
+        let track = match loc.page {
+            1..=5 => Some(loc.page),
+            6 => Some(0),
+            9.. => Some(loc.page - 3),
+            _ => None,
+        };
         ui.column()
             .fill()
             .bg(theme.background)
@@ -302,12 +308,7 @@ impl Mixer {
                     .gap(10)
                     .items_center()
                     .children(|ui| {
-                        let label = if matches!(loc.page,1..=5|9..) {
-                            let id = if loc.page >= 9 {
-                                loc.page - 3
-                            } else {
-                                loc.page
-                            };
+                        let label = if let Some(id @ 1..) = track {
                             self.cfg.icon_picker(ui, id);
                             self.cfg.track_name(id)
                         } else {
@@ -315,6 +316,26 @@ impl Mixer {
                             t(NAV[loc.page].0)
                         };
                         ui.text(label).font_bold().text_size(18).truncate();
+                        if let Some(track) = track {
+                            ui.spacer();
+                            ui.text(t(if track == 0 {
+                                "主控颜色"
+                            } else {
+                                "通道颜色"
+                            }))
+                            .text_size(12)
+                            .muted();
+                            let value = self.cfg.track_colors.get(&track).copied();
+                            match panels::color_picker(ui, value) {
+                                Some(rgb) if Some(rgb) != value => {
+                                    self.cfg.track_colors.insert(track, rgb);
+                                }
+                                None if value.is_some() => {
+                                    self.cfg.track_colors.remove(&track);
+                                }
+                                _ => {}
+                            }
+                        }
                     });
                 ui.separator();
                 ui.key(loc, |ui| {
@@ -348,7 +369,14 @@ impl Mixer {
                                             7 => {
                                                 self.settings(ui);
                                             }
-                                            _ => self.detail(ui),
+                                            _ => {
+                                                if let Some(track) = track {
+                                                    ui.with_theme(
+                                                        self.cfg.track_theme(ui.theme(), track),
+                                                        |ui| self.detail(ui, track),
+                                                    );
+                                                }
+                                            }
                                         }
                                     });
                             });

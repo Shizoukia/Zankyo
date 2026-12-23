@@ -202,9 +202,11 @@ impl Mixer {
             .collect();
         for (pos, &i) in tracks.iter().enumerate() {
             let name = self.cfg.track_name(i).to_owned();
-            let item = self
-                .nav
-                .item(ui, track_page(i), &name, self.cfg.track_icon(i), compact);
+            let theme = self.cfg.track_theme(ui.theme(), i);
+            let item = ui.with_theme(theme, |ui| {
+                self.nav
+                    .item(ui, track_page(i), &name, self.cfg.track_icon(i), compact)
+            });
             #[cfg(test)]
             SIDEBAR_TRACKS.with_borrow_mut(|items| {
                 items.insert(i, item.rect());
@@ -224,6 +226,7 @@ impl Mixer {
                 if ui.menu_item(t("通道设置")).icon(I::Settings).clicked() {
                     self.nav.visit(track_page(i), 0);
                 }
+                self.cfg.color_menu(ui, i);
                 ui.menu_separator();
                 for (label, icon, target) in [
                     ("置顶", I::ArrowUp, 0),

@@ -1,13 +1,8 @@
 use super::*;
 
 impl Mixer {
-    pub(super) fn detail(&mut self, ui: &mut Ui) {
+    pub(super) fn detail(&mut self, ui: &mut Ui, i: usize) {
         let card_bg = panels::card_color(ui.theme());
-        let i = if self.nav.current.page >= 9 {
-            self.nav.current.page - 3
-        } else {
-            self.nav.current.page
-        };
         let mic = self.cfg.microphone(i).is_some();
         if i >= 6 {
             let mut delete = false;

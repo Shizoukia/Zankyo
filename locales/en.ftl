@@ -313,3 +313,6 @@ up-to-date = Up to date
 no-releases = No releases available
 update-error = Check your connection or sign in with gh for private access.
 release-page = View releases
+track-color = Channel color
+master-color = Master color
+theme-color-default = Use theme color

@@ -209,9 +209,16 @@ impl Mixer {
                 } else {
                     1
                 };
-                let mut value = group.balance * direction;
-                let right = (100 + value) / 2;
+                let mut value = -group.balance * direction;
+                let left = (100 + value) / 2;
                 let theme = ui.theme();
+                let mut slider = self.cfg.track_theme(theme, l);
+                let right_color = self.cfg.track_theme(theme, r).accent;
+                slider.muted = if right_color == slider.accent {
+                    right_color.mix(theme.surface, 0.60)
+                } else {
+                    right_color
+                };
                 ui.column()
                     .col_span((span.end - span.start) as u32)
                     .w_fill()
@@ -233,10 +240,12 @@ impl Mixer {
                                 .paint(|p| {
                                     let w = p.size().0;
                                     let x = (w + 22.) / (2. * (span.end - span.start) as f32) - 11.;
-                                    let ink = p.theme().accent.alpha(0.75);
-                                    p.line((x, 0.), (x, 4.), 1.5, ink);
-                                    p.line((x, 4.), (w - x, 4.), 1.5, ink);
-                                    p.line((w - x, 4.), (w - x, 0.), 1.5, ink);
+                                    let a = slider.accent.alpha(0.75);
+                                    let b = slider.muted.alpha(0.75);
+                                    p.line((x, 0.), (x, 4.), 1.5, a);
+                                    p.line((x, 4.), (w / 2., 4.), 1.5, a);
+                                    p.line((w / 2., 4.), (w - x, 4.), 1.5, b);
+                                    p.line((w - x, 4.), (w - x, 0.), 1.5, b);
                                 });
                         }
                         ui.row().w_fill().items_center().gap(4).children(|ui| {
@@ -275,25 +284,7 @@ impl Mixer {
                         });
                         ui.row().w_fill().items_center().gap(6).children(|ui| {
                             if ui
-                                .button(format!("{}%", 100 - right))
-                                .w(44)
-                                .small()
-                                .ghost()
-                                .tooltip(t("偏向此通道"))
-                                .clicked()
-                            {
-                                value = -30;
-                            }
-                            ui.slider(&mut value, -100..=100)
-                                .step(2)
-                                .w_fill()
-                                .aria_label(format!(
-                                    "{} / {}",
-                                    self.cfg.track_name(l),
-                                    self.cfg.track_name(r)
-                                ));
-                            if ui
-                                .button(format!("{right}%"))
+                                .button(format!("{left}%"))
                                 .w(44)
                                 .small()
                                 .ghost()
@@ -302,9 +293,37 @@ impl Mixer {
                             {
                                 value = 30;
                             }
+                            ui.with_theme(slider, |ui| {
+                                let bar = ui
+                                    .slider(&mut value, -100..=100)
+                                    .step(2)
+                                    .w_fill()
+                                    .aria_label(format!(
+                                        "{} / {}",
+                                        self.cfg.track_name(l),
+                                        self.cfg.track_name(r)
+                                    ))
+                                    .response();
+                                #[cfg(test)]
+                                if index == 0 {
+                                    BALANCE_BAR.set(bar.rect());
+                                }
+                                #[cfg(not(test))]
+                                let _ = bar;
+                            });
+                            if ui
+                                .button(format!("{}%", 100 - left))
+                                .w(44)
+                                .small()
+                                .ghost()
+                                .tooltip(t("偏向此通道"))
+                                .clicked()
+                            {
+                                value = -30;
+                            }
                         });
                     });
-                self.cfg.balances[index].balance = value * direction;
+                self.cfg.balances[index].balance = -value * direction;
             }
             if col < COLS {
                 ui.column().col_span((COLS - col) as u32).children(|_| {});

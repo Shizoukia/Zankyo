@@ -1,6 +1,24 @@
 use super::*;
 
 #[test]
+fn track_colors_follow_scenes_and_survive_deleting_a_neighbor() {
+    let mut cfg = Config::default();
+    let first = cfg.add_track();
+    let second = cfg.add_microphone();
+    cfg.track_colors.insert(0, 0x225566);
+    cfg.track_colors.insert(first, 0x999900);
+    cfg.track_colors.insert(second, 0x446688);
+    cfg.scenes.insert("colors".into(), cfg.scene());
+    cfg.remove_track(first);
+    assert_eq!(cfg.track_colors[&first], 0x446688);
+    assert!(!cfg.track_colors.contains_key(&second));
+    cfg.apply(cfg.scenes["colors"].clone());
+    assert_eq!(cfg.track_colors[&second], 0x446688);
+    assert_eq!(cfg.track_colors[&first], 0x999900);
+    assert_eq!(cfg.track_colors[&0], 0x225566);
+}
+
+#[test]
 fn master_stays_first() {
     let d = tempfile::tempdir().unwrap();
     let p = d.path().join("mixer.json");
