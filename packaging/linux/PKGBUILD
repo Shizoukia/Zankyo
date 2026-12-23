@@ -1,0 +1,33 @@
+pkgname=zankyo
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Desktop mixer with virtual audio devices for PipeWire and PulseAudio"
+arch=('x86_64')
+license=('GPL-3.0-only')
+depends=('glibc' 'gcc-libs' 'libpulse' 'libxcb' 'libx11' 'libxi' 'libxrandr' 'libxcursor'
+         'libxkbcommon-x11' 'wayland' 'fontconfig')
+optdepends=('pipewire-pulse: PulseAudio server for PipeWire'
+            'pulseaudio: standalone audio server'
+            'xdg-desktop-portal: native file chooser'
+            'pavucontrol: audio settings')
+options=('!strip' '!debug')
+
+if [[ ! -d "$startdir/root/usr" ]]; then
+    makedepends=('cargo' 'pkgconf')
+fi
+
+build() {
+    if [[ ! -d "$startdir/root/usr" ]]; then
+        cd "$startdir/../.."
+        cargo build --locked --release --bin zankyo --target-dir "$srcdir/target"
+    fi
+}
+
+package() {
+    if [[ -d "$startdir/root/usr" ]]; then
+        cp -a "$startdir/root/usr" "$pkgdir/"
+    else
+        cd "$startdir/../.."
+        sh packaging/linux/install.sh "$srcdir/target/release/zankyo" "$pkgdir"
+    fi
+}

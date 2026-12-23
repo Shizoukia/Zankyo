@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+[ "$3" = / ] || exit 1
+check_destination() {
+    [ ! -L "$1" ] || exit 1
+    if [ -e "$1" ]; then
+        [ "$(/usr/bin/plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist")" = "$2" ] || exit 1
+    fi
+}
+check_destination /Applications/Zankyo.app dev.shizoukia.audio-manager
+check_destination /Library/Audio/Plug-Ins/HAL/Zankyo.driver dev.shizoukia.zankyo.driver

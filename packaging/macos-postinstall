@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+/usr/bin/codesign --verify --strict /Applications/Zankyo.app
+/usr/bin/codesign --verify --strict /Library/Audio/Plug-Ins/HAL/Zankyo.driver
+legacy="/Applications/Uninstall Zankyo.app"
+if [ -d "$legacy" ] && [ ! -L "$legacy" ] &&
+    [ "$(/usr/bin/plutil -extract CFBundleIdentifier raw "$legacy/Contents/Info.plist" 2>/dev/null)" = dev.shizoukia.zankyo.uninstall ] &&
+    /usr/sbin/pkgutil --file-info "$legacy/Contents/MacOS/applet" | /usr/bin/grep -qx 'pkgid: dev.shizoukia.zankyo.pkg'; then
+    /bin/rm -rf "$legacy"
+fi
+/usr/bin/killall -TERM coreaudiod || printf '%s\n' 'Restart macOS to load the new audio devices.'

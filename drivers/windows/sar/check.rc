@@ -1,0 +1,35 @@
+#pragma code_page(65001)
+#include <windows.h>
+1 ICON "assets/Zankyo.ico"
+1 VERSIONINFO
+FILEVERSION 1,2,0,0
+PRODUCTVERSION 1,2,0,0
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080404B0"
+        BEGIN
+            VALUE "FileDescription", "Zankyo SAR 兼容性检测"
+            VALUE "ProductName", "Zankyo"
+            VALUE "FileVersion", "1.2.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x804, 1200
+    END
+END
+1 DIALOGEX 0, 0, 360, 260
+STYLE DS_SETFONT | DS_CENTER | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+CAPTION "Zankyo  ·  SAR 0.13.1 检测"
+FONT 10, "Microsoft YaHei UI"
+BEGIN
+    LTEXT "正在读取驱动状态…", 101, 10, 10, 340, 25
+    EDITTEXT 102, 10, 36, 340, 185, ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON "官方发布页", 103, 10, 231, 73, 20
+    PUSHBUTTON "复制报告", 104, 144, 231, 68, 20
+    DEFPUSHBUTTON "重新检测", IDOK, 217, 231, 68, 20
+    PUSHBUTTON "关闭", IDCANCEL, 290, 231, 60, 20
+END

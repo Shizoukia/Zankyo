@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+    <key>CFBundleIdentifier</key><string>dev.shizoukia.audio-manager</string>
+    <key>CFBundleName</key><string>Zankyo</string>
+    <key>CFBundleDisplayName</key><string>Zankyo</string>
+    <key>CFBundleExecutable</key><string>zankyo</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>CFBundleShortVersionString</key><string>0.1.0</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>LSMinimumSystemVersion</key><string>14.2</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSMicrophoneUsageDescription</key><string>读取 Zankyo 虚拟通道和你选择的麦克风，在本机处理和混音。</string>
+    <key>NSAudioCaptureUsageDescription</key><string>读取 Zankyo 输出通道和已分配应用的播放声音，用于本机混音和输出。</string>
+</dict></plist>

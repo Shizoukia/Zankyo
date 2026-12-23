@@ -1,0 +1,33 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "extended-srgb:0.172,0.201,0.249,1.000",
+      "extended-srgb:0.025,0.036,0.062,1.000"
+    ]
+  },
+  "groups": [
+    {
+      "name": "Echo",
+      "layers": [
+        { "image-name": "Echo.svg", "name": "Echo" }
+      ],
+      "translucency": { "enabled": true, "value": 0.23 }
+    },
+    {
+      "name": "Resonance",
+      "layers": [
+        { "image-name": "Resonance.svg", "name": "Resonance" }
+      ],
+      "shadow": { "kind": "neutral", "opacity": 0.45 },
+      "translucency": { "enabled": true, "value": 0.12 }
+    },
+    {
+      "name": "Pulse",
+      "layers": [
+        { "image-name": "Pulse.svg", "name": "Pulse" }
+      ],
+      "shadow": { "kind": "neutral", "opacity": 0.4 }
+    }
+  ],
+  "supported-platforms": { "squares": ["macOS"] }
+}

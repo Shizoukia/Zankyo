@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Zankyo";
+"NSMicrophoneUsageDescription" = "Read Zankyo channels and the microphone you select to process and mix audio on this Mac.";
+"NSAudioCaptureUsageDescription" = "Read playback from Zankyo outputs and assigned apps for local mixing and playback.";

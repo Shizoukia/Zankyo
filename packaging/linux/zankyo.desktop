@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Zankyo
+Comment=Mix application audio and microphones for monitoring and streaming
+Comment[zh_CN]=为监听和直播混合应用与麦克风音频
+Exec=zankyo
+Icon=zankyo
+Terminal=false
+Categories=AudioVideo;Audio;Mixer;
+StartupWMClass=zankyo

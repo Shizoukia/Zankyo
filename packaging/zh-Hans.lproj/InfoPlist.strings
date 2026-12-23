@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Zankyo";
+"NSMicrophoneUsageDescription" = "读取 Zankyo 虚拟通道和你选择的麦克风，在本机处理和混音。";
+"NSAudioCaptureUsageDescription" = "读取 Zankyo 输出通道和已分配应用的播放声音，用于本机混音和输出。";
