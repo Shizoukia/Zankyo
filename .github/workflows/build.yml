@@ -17,7 +17,7 @@ jobs:
       matrix:
         include:
           - platform: macOS-arm64
-            os: macos-15
+            os: macos-26
             output: target/release/Zankyo.pkg
           - platform: Windows-x64
             os: windows-2025
@@ -34,9 +34,6 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
-      - name: Select Xcode for Icon Composer
-        if: runner.os == 'macOS'
-        run: sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
