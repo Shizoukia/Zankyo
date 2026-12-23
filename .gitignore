@@ -1,4 +1,5 @@
 /target/
+/Zankyo.wiki/
 /dist/
 /build/
 **/*.rs.bk
