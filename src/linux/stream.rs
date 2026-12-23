@@ -122,8 +122,9 @@ impl Audio {
                         PeekResult::Hole(_) => {}
                         PeekResult::Data(bytes) => {
                             for chunk in bytes.chunks(samples.len() * 4) {
-                                for (value, raw) in samples.iter_mut().zip(chunk.chunks_exact(4)) {
-                                    *value = f32::from_ne_bytes(raw.try_into().unwrap());
+                                for (value, raw) in samples.iter_mut().zip(chunk.as_chunks::<4>().0)
+                                {
+                                    *value = f32::from_ne_bytes(*raw);
                                 }
                                 receive(&samples[..chunk.len() / 4], 48000);
                             }
@@ -138,8 +139,9 @@ impl Audio {
                 while writable >= 8 {
                     let len = writable.min(bytes.len()) / 8 * 8;
                     reader.render(&mut samples[..len / 4], 48000, 2);
-                    for (out, value) in bytes.chunks_exact_mut(4).zip(&samples) {
-                        out.copy_from_slice(&value.to_ne_bytes());
+                    for (out, value) in bytes[..len].as_chunks_mut::<4>().0.iter_mut().zip(&samples)
+                    {
+                        *out = value.to_ne_bytes();
                     }
                     stream
                         .write_copy(&bytes[..len], 0, SeekMode::Relative)

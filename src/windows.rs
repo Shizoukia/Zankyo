@@ -274,8 +274,8 @@ fn run(
             continue;
         }
         let packet = &mut samples[..frames as usize * 2];
-        for (sample, bytes) in packet.iter_mut().zip(bytes.chunks_exact(4)) {
-            *sample = f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]);
+        for (sample, bytes) in packet.iter_mut().zip(bytes.as_chunks::<4>().0) {
+            *sample = f32::from_le_bytes(*bytes);
         }
         sink(packet, 48000);
     }

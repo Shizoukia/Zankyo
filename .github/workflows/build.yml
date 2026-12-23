@@ -28,7 +28,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
@@ -37,8 +37,12 @@ jobs:
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y libpulse-dev libxcb1-dev libx11-xcb-dev libxkbcommon-x11-dev libxi-dev libxcursor-dev libxrandr-dev libwayland-dev libfontconfig1-dev fonts-dejavu-core fonts-noto-cjk libarchive-tools fakeroot zstd makepkg pacman-package-manager
+          apt_opts=(-o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
+          if [[ -f /etc/apt/sources.list.d/ubuntu.sources ]]; then
+            apt_opts+=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=-)
+          fi
+          sudo apt-get "${apt_opts[@]}" update
+          sudo apt-get "${apt_opts[@]}" install -y --no-install-recommends libpulse-dev libxcb1-dev libx11-xcb-dev libxkbcommon-x11-dev libxi-dev libxcursor-dev libxrandr-dev libwayland-dev libfontconfig1-dev fonts-dejavu-core fonts-noto-cjk libarchive-tools fakeroot zstd makepkg pacman-package-manager
           sudo mkdir -p /var/lib/pacman/local
       - name: Configure MSVC
         if: runner.os == 'Windows'
@@ -73,7 +77,7 @@ jobs:
           sh packaging/linux/build.sh arch target/release/zankyo
           dpkg-deb -I target/linux/*.deb
           pacman -Qip target/linux/*.pkg.tar.zst
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Zankyo-${{ matrix.platform }}
           path: ${{ matrix.output }}
@@ -86,10 +90,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v7
         with:
           pattern: Zankyo-*
           merge-multiple: true

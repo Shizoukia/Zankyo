@@ -258,8 +258,13 @@ fn run(path: &Path, rx: Receiver<(u64, Block)>, tx: SyncSender<(u64, Block)>) ->
         let mut data = [0u8; N * 8];
         let mut first = true;
         while let Ok((seq, mut block)) = rx.recv() {
-            for (s, v) in data.chunks_exact_mut(4).zip(block.iter().flatten()) {
-                s.copy_from_slice(&v.to_le_bytes());
+            for (s, v) in data
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(block.iter().flatten())
+            {
+                *s = v.to_le_bytes();
             }
             let _ = heartbeat.send(true);
             input.write_all(&data)?;
@@ -274,8 +279,13 @@ fn run(path: &Path, rx: Receiver<(u64, Block)>, tx: SyncSender<(u64, Block)>) ->
                 log::info!("VST3 active");
                 first = false;
             }
-            for (s, v) in data.chunks_exact(4).zip(block.iter_mut().flatten()) {
-                *v = f32::from_le_bytes(s.try_into().unwrap());
+            for (s, v) in data
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(block.iter_mut().flatten())
+            {
+                *v = f32::from_le_bytes(*s);
             }
             let _ = tx.try_send((seq, block));
         }

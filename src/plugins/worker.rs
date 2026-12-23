@@ -25,16 +25,16 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let mut data = [0u8; 480 * 8];
     while input.read_exact(&mut data).is_ok() {
         buffers.clear();
-        for (n, s) in data.chunks_exact(4).enumerate() {
-            buffers.inputs[n % 2][n / 2] = f32::from_le_bytes(s.try_into()?);
+        for (n, s) in data.as_chunks::<4>().0.iter().enumerate() {
+            buffers.inputs[n % 2][n / 2] = f32::from_le_bytes(*s);
         }
         plugin.process_audio(&mut buffers)?;
-        for (n, s) in data.chunks_exact_mut(4).enumerate() {
+        for (n, s) in data.as_chunks_mut::<4>().0.iter_mut().enumerate() {
             let value = buffers.outputs[n % 2][n / 2];
             if !value.is_finite() {
                 return Err("invalid VST3 output".into());
             }
-            s.copy_from_slice(&value.to_le_bytes());
+            *s = value.to_le_bytes();
         }
         output.write_all(b"AMFX")?;
         output.write_all(&data)?;
