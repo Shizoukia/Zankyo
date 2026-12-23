@@ -17,7 +17,7 @@ jobs:
       matrix:
         include:
           - platform: macOS-arm64
-            os: macos-26
+            os: macos-15
             output: target/release/Zankyo.pkg
           - platform: Windows-x64
             os: windows-2025
@@ -34,6 +34,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      - name: Select Xcode for Icon Composer
+        if: runner.os == 'macOS'
+        run: sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
@@ -44,8 +47,10 @@ jobs:
           sudo apt-get "${apt_opts[@]}" update -qq
           sudo apt-get "${apt_opts[@]}" install -y --no-install-recommends libpulse-dev libxcb1-dev libx11-xcb-dev libxkbcommon-x11-dev libxi-dev libxcursor-dev libxrandr-dev libwayland-dev libfontconfig1-dev fonts-dejavu-core libarchive-tools fakeroot zstd makepkg pacman-package-manager
           sudo mkdir -p /var/lib/pacman
-          sudo pacman -Q || sudo pacman-db-upgrade
-          pacman -Q
+          if ! sudo pacman -Dk; then
+            sudo pacman-db-upgrade
+            sudo pacman -Dk
+          fi
       - name: Configure MSVC
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
