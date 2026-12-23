@@ -4705,7 +4705,7 @@ dependencies = [
 
 [[package]]
 name = "zankyo"
-version = "0.1.0"
+version = "0.1.0-pre.1"
 dependencies = [
  "block2 0.6.2",
  "chrono",
@@ -4725,6 +4725,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "rfd",
  "rtrb",
+ "semver",
  "serde",
  "serde_json",
  "sonora",
@@ -4738,6 +4739,7 @@ dependencies = [
  "windows",
  "windows-service",
  "winreg",
+ "x11rb",
 ]
 
 [[package]]

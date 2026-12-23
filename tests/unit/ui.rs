@@ -4,6 +4,10 @@ use std::collections::BTreeMap;
 
 thread_local! {
     pub(crate) static CABLE_SELECT: RefCell<BTreeMap<cable::Cable,Rect>> = Default::default();
+    pub(crate) static ADD_INPUT: Cell<Rect> = Default::default();
+    pub(crate) static MIC_GATE: Cell<Rect> = Default::default();
+    pub(crate) static MIC_SEND: Cell<Rect> = Default::default();
+    pub(crate) static STREAM_TOGGLE: Cell<Rect> = Default::default();
     pub(crate) static ADD_OUTPUT: Cell<Rect> = Default::default();
     pub(crate) static SELECT_TRACKS: Cell<Rect> = Default::default();
     pub(crate) static SELECT_ALL: Cell<Rect> = Default::default();
@@ -30,6 +34,8 @@ pub(crate) fn test_mixer(path: PathBuf) -> Mixer {
         log: Default::default(),
         tray: None,
         tray_failed: false,
+        desktop: Default::default(),
+        updates: Default::default(),
         confirm: false,
         settings_search: String::new(),
         #[cfg(windows)]
@@ -50,6 +56,35 @@ pub(crate) fn test_mixer(path: PathBuf) -> Mixer {
         autostart: false,
         child: None,
     }
+}
+
+#[test]
+fn quit_can_be_cancelled_then_confirmed_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = test_mixer(dir.path().join("mixer.json"));
+    app.cfg.running = true;
+    app.cfg.setup_done = true;
+    save(&app.path, &app.cfg).unwrap();
+    let mut ctx = cpui::Context::new(app.cfg.themes().1);
+    let mut screen = cpui::Offscreen::new(940., 560., 1.).unwrap();
+    ctx.frame(&mut screen, &mut app);
+    for _ in 0..2 {
+        assert!(!app.close_requested(cpui::Window::MAIN));
+        assert!(!ctx.frame(&mut screen, &mut app).quit);
+    }
+    ctx.input.push_key(cpui::Key::Escape);
+    assert!(!ctx.frame(&mut screen, &mut app).quit);
+    assert!(load(&app.path).unwrap().running);
+    assert!(!app.close_requested(cpui::Window::MAIN));
+    for _ in 0..3 {
+        assert!(!ctx.frame(&mut screen, &mut app).quit);
+    }
+    snapshot(&screen, "exit");
+    ctx.input.push_key(cpui::Key::Tab);
+    ctx.frame(&mut screen, &mut app);
+    ctx.input.push_key(cpui::Key::Enter);
+    assert!(ctx.frame(&mut screen, &mut app).quit);
+    assert!(!load(&app.path).unwrap().running);
 }
 
 #[test]
@@ -165,6 +200,28 @@ fn render_pages() {
     }
     fs::write(dir.path().join("levels"), [0, 0, 0, 0, 0, 38, 54]).unwrap();
     ctx.frame(&mut screen, &mut app);
+    ctx.frame(&mut screen, &mut app);
+    assert!(ADD_INPUT.get().x > 120. && ADD_OUTPUT.get().x > 120.);
+    assert!(ADD_INPUT.get().y < SIDEBAR_TRACKS.with_borrow(|h| h[&5].y));
+    app.cfg.chains[5].push(Effect {
+        plugin: None,
+        kind: 1,
+        enabled: true,
+        amount: 69,
+    });
+    fs::write(dir.path().join("levels"), [0, 0, 0, 0, 0, 0, 14]).unwrap();
+    ctx.frame(&mut screen, &mut app);
+    ctx.frame(&mut screen, &mut app);
+    snapshot(&screen, "mic-gate");
+    click(&mut ctx, &mut screen, &mut app, MIC_GATE.get());
+    assert!(
+        !app.cfg.chains[5].last().unwrap().enabled,
+        "gate {:?}, capture {:?}",
+        MIC_GATE.get(),
+        MIC_CAPTURE.get()
+    );
+    assert!(!load(&app.path).unwrap().chains[5].last().unwrap().enabled);
+    app.cfg.chains[5].pop();
     ctx.frame(&mut screen, &mut app);
     let input = MIC_SELECTOR.get();
     click(&mut ctx, &mut screen, &mut app, input);
@@ -343,15 +400,17 @@ fn render_pages() {
     ctx.frame(&mut screen, &mut app);
     ctx.frame(&mut screen, &mut app);
     snapshot(&screen, "rail");
-    let switch = Rect {
-        x: 856.,
-        y: 126.,
-        w: 2.,
-        h: 2.,
-    };
+    let switch = STREAM_TOGGLE.get();
     click(&mut ctx, &mut screen, &mut app, switch);
     assert!(app.cfg.stream.connected());
     snapshot(&screen, "stream-on");
+    let monitor = app.cfg.outputs[0].mute[5];
+    assert!(app.cfg.stream.mute[5]);
+    click(&mut ctx, &mut screen, &mut app, MIC_SEND.get());
+    assert!(!load(&app.path).unwrap().stream.mute[5]);
+    assert_eq!(monitor, app.cfg.outputs[0].mute[5]);
+    click(&mut ctx, &mut screen, &mut app, MIC_SEND.get());
+    assert!(app.cfg.stream.mute[5]);
     click(&mut ctx, &mut screen, &mut app, switch);
     assert!(!app.cfg.stream.enabled);
     assert_eq!(

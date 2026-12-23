@@ -215,6 +215,7 @@ impl Mixer {
                 &[
                     "设置向导",
                     "登录时启动",
+                    desktop::ICON_LABEL,
                     "系统声音设置",
                     #[cfg(target_os = "linux")]
                     "清理虚拟设备",
@@ -236,6 +237,7 @@ impl Mixer {
                     "Zankyo",
                     "Shizoukia",
                     "版本",
+                    "检查更新",
                     "贡献者",
                     "许可证",
                     "GitHub 主页",
@@ -372,6 +374,11 @@ impl Mixer {
                     self.error = e;
                 }
             });
+            ui.separator();
+            row(ui, t(desktop::ICON_LABEL), |ui| {
+                self.desktop
+                    .setting(ui, &mut self.cfg.hide_app_icon, self.tray.as_ref());
+            });
             #[cfg(target_os = "macos")]
             {
                 ui.separator();
@@ -476,6 +483,15 @@ impl Mixer {
             self.cfg.microphone_mut(i).devices = selected.into_iter().collect();
         }
     }
+    pub(super) fn mic_input_level(&self, i: usize) -> u8 {
+        self.cfg
+            .mic_tracks()
+            .position(|(track, _)| track == i)
+            .and_then(|n| self.levels.get(self.cfg.chains.len() + n))
+            .copied()
+            .unwrap_or(0)
+    }
+
     pub fn mic(&mut self, ui: &mut Ui, i: usize) {
         group(ui, t("麦克风输入"), |ui| {
             row(ui, t("麦克风采集"), |ui| {
@@ -538,9 +554,14 @@ impl Mixer {
                             self.startup.guide = Some(startup::Guide::new(&self.cfg));
                         }
                     } else {
-                        let n = self.cfg.mic_tracks().position(|(track,_)| track == i).unwrap();
-                        meter(ui, t("输入电平"), self.levels[self.cfg.chains.len()+n]);
-                        meter(ui, t("处理后"), self.levels[i]);
+                        let input = self.mic_input_level(i);
+                        meter(ui, t("输入电平"), input);
+                        let label = if input > 0 && self.levels[i] == 0 {
+                            t("效果后无声")
+                        } else {
+                            t("处理后")
+                        };
+                        meter(ui, label, self.levels[i]);
                     }
                     #[cfg(target_os = "macos")]
                     if self.cfg.running && !self.cfg.mute_all_mics && !self.cfg.microphone(i).unwrap().muted && !self.cfg.microphone(i).unwrap().devices.is_empty()
@@ -553,6 +574,25 @@ impl Mixer {
                         self.error = e.to_string();
                     }
                 });
+            for gate in self.cfg.chains[i]
+                .iter_mut()
+                .filter(|fx| fx.plugin.is_none() && fx.kind == 1)
+            {
+                ui.separator();
+                row(ui, t("噪声门"), |ui| {
+                    ui.text(format!("{:.1} dB", dsp::gate_db(gate.amount)))
+                        .muted()
+                        .tooltip(t("门限越低，越容易收进轻声"));
+                    let toggle = ui
+                        .switch(&mut gate.enabled, "")
+                        .aria_label(t("噪声门"))
+                        .response();
+                    #[cfg(test)]
+                    MIC_GATE.set(toggle.rect());
+                    #[cfg(not(test))]
+                    let _ = toggle;
+                });
+            }
         });
         group(ui, t("发送音量"), |ui| {
             let can_listen = !self.cfg.outputs[0].device.is_empty();
@@ -568,9 +608,15 @@ impl Mixer {
         });
     }
     pub fn stream_toggle(&mut self, ui: &mut Ui) {
-        ui.switch(&mut self.cfg.stream.enabled, "")
-            .aria_label(t("直播"))
-            .tooltip(self.state.send_label(Channel::Stream));
+        let toggle = ui
+            .switch(&mut self.cfg.stream.enabled, "")
+            .aria_label("Stream")
+            .tooltip(self.state.send_label(Channel::Stream))
+            .response();
+        #[cfg(test)]
+        STREAM_TOGGLE.set(toggle.rect());
+        #[cfg(not(test))]
+        let _ = toggle;
     }
     pub fn occupied(&self, skip: usize) -> Vec<String> {
         self.occupied_bus(&self.cfg.outputs[skip])

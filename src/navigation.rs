@@ -281,46 +281,56 @@ impl Mixer {
                         .fill()
                         .children(|ui| {
                             ui.column().w_fill().gap(3).children(|ui| {
-                                if !compact {
-                                    ui.row()
-                                        .w_fill()
-                                        .pl(10)
-                                        .h(26)
-                                        .items_center()
-                                        .children(|ui| {
-                                            ui.text(t("输入"))
+                                for inputs in [true, false] {
+                                    if !inputs {
+                                        ui.column()
+                                            .w_fill()
+                                            .px(5)
+                                            .py(6)
+                                            .children(|ui| ui.separator());
+                                    }
+                                    if compact {
+                                        self.sidebar_tracks(ui, true, inputs);
+                                    }
+                                    ui.row().w_fill().h(26).items_center().children(|ui| {
+                                        if !compact {
+                                            ui.text(t(if inputs { "输入" } else { "输出" }))
+                                                .ml(10)
                                                 .text_size(12)
                                                 .font_semibold()
                                                 .muted();
-                                        });
-                                }
-                                self.sidebar_tracks(ui, compact, true);
-                                ui.row().w_fill().center().children(|ui| {
-                                    if add_button(ui, t("新建麦克风")).clicked() {
-                                        let i = self.cfg.add_microphone();
-                                        self.nav.visit(track_page(i), 0);
-                                    }
-                                });
-                                ui.column()
-                                    .w_fill()
-                                    .px(5)
-                                    .py(6)
-                                    .children(|ui| ui.separator());
-                                if !compact {
-                                    ui.row().pl(10).h(26).items_center().children(|ui| {
-                                        ui.text(t("输出")).text_size(12).font_semibold().muted();
+                                        }
+                                        ui.spacer();
+                                        let add = add_button(
+                                            ui,
+                                            t(if inputs {
+                                                "新建麦克风"
+                                            } else {
+                                                "新建输出通道"
+                                            }),
+                                        );
+                                        #[cfg(test)]
+                                        if inputs {
+                                            ADD_INPUT.set(add.rect());
+                                        } else {
+                                            ADD_OUTPUT.set(add.rect());
+                                        }
+                                        if compact {
+                                            ui.spacer();
+                                        }
+                                        if add.clicked() {
+                                            let i = if inputs {
+                                                self.cfg.add_microphone()
+                                            } else {
+                                                self.cfg.add_track()
+                                            };
+                                            self.nav.visit(track_page(i), 0);
+                                        }
                                     });
-                                }
-                                self.sidebar_tracks(ui, compact, false);
-                                ui.row().w_fill().center().children(|ui| {
-                                    let add = add_button(ui, t("新建输出通道"));
-                                    #[cfg(test)]
-                                    ADD_OUTPUT.set(add.rect());
-                                    if add.clicked() {
-                                        let i = self.cfg.add_track();
-                                        self.nav.visit(track_page(i), 0);
+                                    if !compact {
+                                        self.sidebar_tracks(ui, false, inputs);
                                     }
-                                });
+                                }
                             });
                         });
                     ui.column()

@@ -1,8 +1,26 @@
 use cpui::raw_window_handle::{HasWindowHandle, RawWindowHandle};
-use objc2::{msg_send, runtime::AnyObject};
+use objc2::{class, msg_send, runtime::AnyObject, sel};
 use objc2_foundation::NSRect;
 
-pub fn align_window_buttons(ui: &cpui::Ui, height: f32) {
+pub fn hide_dock_icon(hidden: bool) -> bool {
+    unsafe {
+        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        let policy = isize::from(hidden);
+        msg_send![app, setActivationPolicy: policy]
+    }
+}
+
+pub fn unhide() {
+    unsafe {
+        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        let hidden: bool = msg_send![app, isHidden];
+        if hidden {
+            let _: () = msg_send![app, unhide: std::ptr::null::<AnyObject>()];
+        }
+    }
+}
+
+pub fn align_window_buttons(ui: &cpui::Ui, height: f32, tray: bool) {
     let insets = ui.title_bar_insets();
     if insets.left <= 0. || insets.height <= 0. {
         return;
@@ -35,6 +53,14 @@ pub fn align_window_buttons(ui: &cpui::Ui, height: f32) {
         }
         let close: *mut AnyObject = msg_send![window, standardWindowButton: 0usize];
         let Some(close) = close.as_ref() else { return };
+        if tray {
+            let current: Option<objc2::runtime::Sel> = msg_send![close, action];
+            if current != Some(sel!(hide:)) {
+                let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+                let _: () = msg_send![close, setTarget: app];
+                let _: () = msg_send![close, setAction: sel!(hide:)];
+            }
+        }
         let bar: *mut AnyObject = msg_send![close, superview];
         let Some(bar) = bar.as_ref() else { return };
         let container: *mut AnyObject = msg_send![bar, superview];

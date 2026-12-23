@@ -419,7 +419,12 @@ impl Mixer {
                             ui.slider(&mut fx.amount, 0..=100)
                                 .w_fill()
                                 .disabled(!fx.enabled);
-                            ui.text(format!("{}%", fx.amount));
+                            if fx.kind == 1 && fx.plugin.is_none() {
+                                ui.text(format!("{:.1} dB", dsp::gate_db(fx.amount)))
+                                    .tooltip(t("门限越低，越容易收进轻声"));
+                            } else {
+                                ui.text(format!("{}%", fx.amount));
+                            }
                             ui.switch(&mut fx.enabled, "").aria_label(t("启用"));
                             if action(ui, I::Trash, t("移除")) {
                                 remove = Some(j);

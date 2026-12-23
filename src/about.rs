@@ -33,14 +33,19 @@ impl Mixer {
 
     pub fn about(&mut self, ui: &mut Ui) {
         let bg = panels::card_color(ui.theme());
-        ui.column().w_fill().gap(19).children(|ui| {
+        let version = if VERSION == "0.1.0-pre.1" {
+            "0.1 Pre-Release"
+        } else {
+            VERSION
+        };
+        ui.column().w_fill().gap(14).children(|ui| {
             ui.column().w_fill().gap(10).children(|ui| {
                 heading(ui, "关于");
                 ui.row().w_fill().items_center().gap(11).children(|ui| {
                     ui.image(&ICON).size(74, 74);
                     ui.column().gap(4).children(|ui| {
                         ui.text("Zankyo").font_bold().text_size(21);
-                        ui.text(format!("v{VERSION}  ·  {} {BUILD}", t("构建")))
+                        ui.text(format!("{version}  ·  {} {BUILD}", t("构建")))
                             .text_size(12)
                             .muted();
                         ui.text(format!("© {} Shizoukia Development", &BUILD[..4]))
@@ -57,6 +62,7 @@ impl Mixer {
                     }
                 });
                 ui.row().gap(8).children(|ui| {
+                    self.updates.button(ui);
                     if ui
                         .button(t("GitHub 主页"))
                         .icon(I::ExternalLink)
@@ -64,7 +70,7 @@ impl Mixer {
                         .small()
                         .clicked()
                     {
-                        self.open_link("https://github.com/Shizoukia");
+                        self.open_link(env!("CARGO_PKG_REPOSITORY"));
                     }
                     if ui
                         .button(t("反馈问题"))
@@ -79,6 +85,9 @@ impl Mixer {
                         ));
                     }
                 });
+                if self.updates.status(ui) {
+                    self.open_link(updates::RELEASES);
+                }
             });
             ui.column().w_fill().gap(10).children(|ui| {
                 heading(ui, "贡献者");

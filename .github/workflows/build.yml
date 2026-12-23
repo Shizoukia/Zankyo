@@ -1,0 +1,115 @@
+name: Build and release
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macOS-arm64
+            os: macos-26
+            output: target/release/Zankyo.pkg
+          - platform: Windows-x64
+            os: windows-2025
+            output: target/release/Zankyo-Setup.exe
+          - platform: Linux-x64
+            os: ubuntu-24.04
+            output: target/linux/*
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libpulse-dev libxcb1-dev libx11-xcb-dev libxkbcommon-x11-dev libxi-dev libxcursor-dev libxrandr-dev libwayland-dev libfontconfig1-dev fonts-dejavu-core fonts-noto-cjk libarchive-tools fakeroot zstd makepkg pacman-package-manager
+          sudo mkdir -p /var/lib/pacman/local
+      - name: Configure MSVC
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+      - name: Check formatting
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --locked
+      - name: Test native audio
+        if: runner.os != 'Windows'
+        run: sh tests/native/run.sh
+      - name: Package macOS
+        if: runner.os == 'macOS'
+        run: |
+          test "$(uname -m)" = arm64
+          sh packaging/build-macos.sh
+      - name: Package Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cargo build --locked --release --bin zankyo
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $nsis)) { choco install nsis -y --no-progress }
+          & $nsis /INPUTCHARSET UTF8 packaging\zankyo.nsi
+      - name: Package Debian and Arch
+        if: runner.os == 'Linux'
+        run: |
+          sh packaging/linux/build.sh deb
+          sh packaging/linux/build.sh arch target/release/zankyo
+          dpkg-deb -I target/linux/*.deb
+          pacman -Qip target/linux/*.pkg.tar.zst
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Zankyo-${{ matrix.platform }}
+          path: ${{ matrix.output }}
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: Zankyo-*
+          merge-multiple: true
+          path: dist
+      - name: Publish matching tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(python3 -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
+          test "$TAG" = "v$version"
+          cd dist
+          files=(Zankyo.pkg Zankyo-Setup.exe *.deb *.pkg.tar.zst)
+          for file in "${files[@]}"; do test -s "$file"; done
+          sha256sum "${files[@]}" > SHA256SUMS
+          flags=()
+          title="Zankyo $version"
+          if [[ "$version" == *-* ]]; then
+            flags+=(--prerelease)
+            title="Zankyo ${version%%-*} Pre-Release"
+            if [[ "$version" == 0.1.0-pre.1 ]]; then title="Zankyo 0.1 Pre-Release"; fi
+          fi
+          gh release create "$TAG" --verify-tag --title "$title" --generate-notes "${flags[@]}" "${files[@]}" SHA256SUMS

@@ -5,7 +5,10 @@ use ksni::{
     menu::{CheckmarkItem, StandardItem, SubMenu},
 };
 
-pub(super) struct Icon(Handle<StatusItem>);
+pub(super) struct Icon {
+    handle: Handle<StatusItem>,
+    online: bool,
+}
 
 impl Icon {
     pub(super) fn new(entries: &[Entry], dispatcher: Dispatcher) -> Result<Self, ksni::Error> {
@@ -13,11 +16,20 @@ impl Icon {
             entries: entries.to_vec(),
             dispatcher,
         };
-        Ok(Self(item.assume_sni_available(true).spawn()?))
+        Ok(Self {
+            handle: item.assume_sni_available(true).spawn()?,
+            online: true,
+        })
     }
 
+    pub(super) fn set_available(&mut self, online: bool) {
+        self.online = online;
+    }
+    pub(super) fn available(&self) -> bool {
+        self.online && !self.handle.is_closed()
+    }
     pub(super) fn update(&self, entries: &[Entry]) {
-        self.0.update(|tray| tray.entries = entries.to_vec());
+        self.handle.update(|tray| tray.entries = entries.to_vec());
     }
 }
 
@@ -61,6 +73,13 @@ fn items(entries: &[Entry]) -> Vec<MenuItem<StatusItem>> {
 }
 
 impl ksni::Tray for StatusItem {
+    fn watcher_online(&self) {
+        self.dispatcher.send(Event::Watcher(true));
+    }
+    fn watcher_offline(&self, _: ksni::OfflineReason) -> bool {
+        self.dispatcher.send(Event::Watcher(false));
+        true
+    }
     fn id(&self) -> String {
         "zankyo".into()
     }

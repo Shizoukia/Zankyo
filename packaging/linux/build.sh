@@ -20,9 +20,11 @@ root="$stage/root"
 sh packaging/linux/install.sh "$binary" "$root"
 if [ "$1" = deb ]; then
     install -d "$root/DEBIAN"
+    version=$(printf '%s' "$version" | tr '-' '~')
     sed "s/@VERSION@/$version/" packaging/linux/control > "$root/DEBIAN/control"
     dpkg-deb -Zxz --root-owner-group --build "$root" "$out/zankyo_${version}-1_amd64.deb"
 else
+    version=$(printf '%s' "$version" | tr -d '-')
     sed "s/^pkgver=.*/pkgver=$version/" packaging/linux/PKGBUILD > "$stage/PKGBUILD"
     (cd "$stage" && PKGDEST="$out" PKGEXT=.pkg.tar.zst makepkg --force --nodeps)
 fi

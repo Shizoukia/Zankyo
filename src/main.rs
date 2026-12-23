@@ -7,6 +7,7 @@ mod balance;
 mod cable;
 mod channels;
 mod config;
+mod desktop;
 mod diagnostics;
 mod dsp;
 mod engine;
@@ -34,6 +35,7 @@ mod startup;
 mod toolbar;
 mod track;
 mod tray;
+mod updates;
 
 #[cfg(test)]
 #[path = "../tests/unit/ui.rs"]
@@ -80,6 +82,8 @@ struct Mixer {
     log: toolbar::SessionLog,
     tray: Option<tray::Tray>,
     tray_failed: bool,
+    desktop: desktop::Desktop,
+    updates: updates::Check,
     confirm: bool,
     name: String,
     scene: String,
@@ -185,7 +189,7 @@ impl Mixer {
         #[cfg(windows)]
         platform::disable_maximize(ui);
         #[cfg(target_os = "macos")]
-        mac_chrome::align_window_buttons(ui, bar.height.max(46.));
+        mac_chrome::align_window_buttons(ui, bar.height.max(46.), self.tray.is_some());
         let (_, drag) = ui
             .row()
             .w_fill()
@@ -217,7 +221,14 @@ impl Mixer {
                         ui.minimize_window();
                     }
                     if action(ui, I::Close, t("关闭窗口")) {
-                        ui.request_close();
+                        if self.tray.is_some() {
+                            if let Some(guide) = &mut self.startup.guide {
+                                guide.stop();
+                            }
+                            ui.hide_window();
+                        } else {
+                            ui.request_close();
+                        }
                     }
                 }
             });
@@ -351,28 +362,18 @@ impl App for Mixer {
         self.tray_update(app);
     }
     fn close_requested(&mut self, _window: cpui::Window) -> bool {
-        if let Some(guide) = &mut self.startup.guide {
-            guide.stop();
-        }
-        #[cfg(not(target_os = "linux"))]
         if let Some(tray) = &self.tray {
-            tray.hide();
-            return false;
+            tray.request_exit();
+        } else {
+            self.desktop.request_exit();
         }
-        #[cfg(target_os = "linux")]
-        if self.cfg.running {
-            self.cfg.running = false;
-            if let Err(error) = save(&self.path, &self.cfg) {
-                self.cfg.running = true;
-                self.error = error.to_string();
-                return false;
-            }
-        }
-        true
+        false
     }
     fn ui(&mut self, ui: &mut Ui) {
         lang::select(&self.cfg.language);
         self.poll_engine(ui);
+        self.desktop
+            .sync_icon(ui, self.cfg.hide_app_icon, self.tray.as_ref());
         #[cfg(not(target_os = "linux"))]
         if self.start_hidden
             && let Some(tray) = &self.tray
@@ -384,7 +385,7 @@ impl App for Mixer {
             ui.set_window_maximized(false);
         }
         let before = self.cfg.clone();
-        if !self.startup.visible() {
+        if !self.startup.visible() && !ui.is_dialog_open("exit") {
             self.cfg.audio_shortcuts(ui);
         }
         let sidebar = chrome(ui.theme());
@@ -455,6 +456,11 @@ impl App for Mixer {
                     }
                 });
         });
+        if self.desktop.confirm_exit(ui) {
+            self.stop_for_exit();
+            ui.quit();
+            return;
+        }
         if self.nav.current.page != 0 || self.nav.current.tab != 0 {
             self.pending_link = None;
         }
@@ -612,6 +618,8 @@ fn run(dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
             log: Default::default(),
             tray: None,
             tray_failed: false,
+            desktop: Default::default(),
+            updates: Default::default(),
             confirm: false,
             settings_search: String::new(),
             #[cfg(windows)]

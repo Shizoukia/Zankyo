@@ -1,5 +1,5 @@
 pkgname=zankyo
-pkgver=0.1.0
+pkgver=0.1.0pre.1
 pkgrel=1
 pkgdesc="Desktop mixer with virtual audio devices for PipeWire and PulseAudio"
 arch=('x86_64')

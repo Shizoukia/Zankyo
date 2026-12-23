@@ -107,6 +107,7 @@ pub(crate) struct Config {
     #[cfg(windows)]
     pub(crate) windows_notice_seen: bool,
     pub(crate) animate_start: bool,
+    pub(crate) hide_app_icon: bool,
     pub(crate) vst_sources: BTreeSet<PathBuf>,
     pub(crate) fallback_silent: bool,
     pub(crate) accent: Option<u32>,
@@ -147,6 +148,7 @@ impl Default for Config {
             #[cfg(windows)]
             windows_notice_seen: false,
             animate_start: true,
+            hide_app_icon: false,
             vst_sources: BTreeSet::new(),
             fallback_silent: false,
             mode: 0,

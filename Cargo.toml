@@ -1,6 +1,6 @@
 [package]
 name = "zankyo"
-version = "0.1.0"
+version = "0.1.0-pre.1"
 edition = "2024"
 default-run = "zankyo"
 license = "GPL-3.0-only"
@@ -11,6 +11,7 @@ repository = "https://github.com/Shizoukia/Zankyo"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 
 [dependencies]
+semver = "1"
 rfd = {version="0.17",default-features=false}
 vst3-host = { version = "0.12", default-features = false }
 log = "0.4"
@@ -34,6 +35,7 @@ tray-icon = { version = "0.21", default-features = false }
 [target.'cfg(target_os = "linux")'.dependencies]
 rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }
 wayland-backend = { version = "0.3", features = ["dlopen"] }
+x11rb = "0.13"
 libpulse-binding = "2.30"
 ksni = { version = "0.3.9", default-features = false, features = ["async-io", "blocking"] }
 

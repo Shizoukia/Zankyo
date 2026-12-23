@@ -46,6 +46,8 @@ impl Control {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Event {
     Show,
+    #[cfg(target_os = "linux")]
+    Watcher(bool),
     #[cfg(not(target_os = "linux"))]
     Hide,
     Visit(usize, usize),
@@ -142,7 +144,6 @@ impl Dispatcher {
 pub struct Tray {
     icon: Icon,
     events: Receiver<Event>,
-    #[cfg(not(target_os = "linux"))]
     dispatcher: Dispatcher,
     entries: Vec<Entry>,
 }
@@ -160,10 +161,24 @@ impl Tray {
             icon,
             events,
             entries,
-            #[cfg(not(target_os = "linux"))]
             dispatcher,
         })
     }
+    pub fn request_exit(&self) {
+        self.dispatcher.send(Event::Exit);
+    }
+
+    pub fn available(&self) -> bool {
+        #[cfg(target_os = "linux")]
+        {
+            self.icon.available()
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            true
+        }
+    }
+
     pub fn sync(&mut self, cfg: &Config) {
         let entries = menu(cfg);
         if entries != self.entries {
@@ -196,9 +211,7 @@ impl Mixer {
             app.quit();
             return;
         }
-        if app.reopened() {
-            app.focus_window(Window::MAIN);
-        }
+        let mut show = app.reopened();
         if self.tray.is_none() && !self.tray_failed && self.cfg.setup_done {
             lang::select(&self.cfg.language);
             match Tray::install(app, &self.cfg) {
@@ -221,28 +234,34 @@ impl Mixer {
             match event {
                 #[cfg(not(target_os = "linux"))]
                 Event::Hide => app.hide_window(Window::MAIN),
-                Event::Show => app.focus_window(Window::MAIN),
+                Event::Show => show = true,
+                #[cfg(target_os = "linux")]
+                Event::Watcher(online) => {
+                    if let Some(tray) = &mut self.tray {
+                        tray.icon.set_available(online);
+                    }
+                    show |= !online && self.cfg.hide_app_icon;
+                }
                 Event::Visit(page, tab) => {
                     self.settings_search.clear();
                     self.nav.visit(page, tab);
-                    app.focus_window(Window::MAIN);
+                    show = true;
                 }
                 Event::Audio(control) => {
                     self.tray_change(|cfg| control.apply(cfg));
-                    if !self.error.is_empty() {
-                        app.focus_window(Window::MAIN);
-                    }
+                    show |= !self.error.is_empty();
                 }
                 Event::Exit => {
-                    self.tray_change(|cfg| cfg.running = false);
-                    if self.error.is_empty() {
-                        app.quit();
-                    } else {
-                        app.focus_window(Window::MAIN);
-                    }
-                    break;
+                    self.desktop.request_exit();
+                    show = true;
                 }
             }
+        }
+        if show {
+            #[cfg(target_os = "macos")]
+            crate::mac_chrome::unhide();
+            self.desktop.shown();
+            app.focus_window(Window::MAIN);
         }
     }
 }

@@ -12,12 +12,20 @@ fn fader(ui: &mut Ui, b: &mut Bus, i: usize, stream: bool, ready: bool) -> bool 
         } else {
             t("未选择监听设备")
         }
+    } else if i != 0 && (b.mute[0] || b.level[0] == 0) {
+        t("主控已静音")
     } else if stream {
-        t("Stream 输出")
-    } else {
+        t(if b.mute[i] {
+            "发送到 Stream"
+        } else {
+            "停止发送到 Stream"
+        })
+    } else if b.mute[i] {
         t("仅自己听，建议佩戴耳机")
+    } else {
+        t("关闭监听")
     };
-    let off = b.mute[i] || b.mute[0] || !ready;
+    let off = b.mute[i] || b.mute[0] || b.level[i] == 0 || b.level[0] == 0 || !ready;
     let color = if off {
         ui.theme().muted_foreground
     } else {
@@ -25,14 +33,21 @@ fn fader(ui: &mut Ui, b: &mut Bus, i: usize, stream: bool, ready: bool) -> bool 
     };
 
     ui.column().gap(3).items_center().children(|ui| {
-        ui.icon(if stream { I::Send } else { I::Headphones })
-            .size(16)
-            .text_color(color)
-            .tooltip(if stream {
-                t("Stream 输出")
-            } else {
-                t("仅自己听，建议佩戴耳机")
-            });
+        let mut style = ui.theme();
+        style.foreground = color;
+        let icon = ui.with_theme(style, |ui| {
+            ui.button(label)
+                .icon(if stream { I::Send } else { I::Headphones })
+                .icon_only()
+                .small()
+                .ghost()
+                .tooltip(hint)
+                .response()
+        });
+        #[cfg(test)]
+        if i == 5 && stream {
+            MIC_SEND.set(icon.rect());
+        }
         let v = &mut b.level[i];
         let r = ui.canvas(37, 99).paint(|p| {
             let (w, h) = p.size();
@@ -68,6 +83,7 @@ fn fader(ui: &mut Ui, b: &mut Bus, i: usize, stream: bool, ready: bool) -> bool 
             .icon_only()
             .tooltip(hint)
             .clicked()
+            || icon.clicked()
         {
             if ready {
                 b.mute[i] = !b.mute[i];
@@ -142,7 +158,7 @@ impl Mixer {
             ui.spacer();
             if self.nav.current.tab == 0 {
                 ui.icon(I::Send).tooltip(t("Stream 输出"));
-                ui.text(t("直播")).font_medium();
+                ui.text("Stream").font_medium();
                 self.stream_toggle(ui);
             }
             mute_icon(ui, &mut self.cfg.mute_all_mics, true);
@@ -253,6 +269,7 @@ impl Mixer {
                                     });
                                     ui.separator();
                                     if let Some(mic) = self.cfg.microphone(i) {
+                                        let raw = self.mic_input_level(i);
                                         let status = if mic.devices.is_empty() {
                                             t("未选择麦克风")
                                         } else if self.cfg.mute_all_mics {
@@ -261,13 +278,23 @@ impl Mixer {
                                             t("静音")
                                         } else if !self.cfg.running {
                                             t("引擎已关闭")
+                                        } else if mic.level == 0 {
+                                            t("静音")
                                         } else if self.state.mic_active(&self.cfg, i) {
-                                            t("已连接")
+                                            if raw > 0 && self.levels[i] == 0 {
+                                                t("效果后无声")
+                                            } else if self.cfg.stream.enabled
+                                                && self.cfg.stream.mute[i]
+                                            {
+                                                t("未送直播")
+                                            } else {
+                                                t("已连接")
+                                            }
                                         } else {
                                             t("待机")
                                         };
                                         ui.row().h(46).items_center().w_fill().children(|ui| {
-                                            ui.text(status).muted();
+                                            ui.text(status).text_size(12).muted().truncate();
                                             ui.spacer();
                                             if action(ui, I::Settings, t("调麦克风")) {
                                                 self.nav.visit(track_page(i), 0)

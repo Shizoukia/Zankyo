@@ -45,6 +45,8 @@ fn controls_persist_without_ui_frames_and_rollback_on_error() {
     mixer.tray_change(|cfg| Engine.apply(cfg));
     assert!(!mixer.error.is_empty());
     assert!(mixer.cfg.running);
+    mixer.stop_for_exit();
+    assert!(!mixer.cfg.running);
 }
 
 #[test]

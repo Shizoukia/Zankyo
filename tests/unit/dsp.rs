@@ -101,7 +101,7 @@ fn microphone_monitor_and_stream_are_independent() {
 #[test]
 fn gate_suppresses_quiet_input_and_opens_for_voice() {
     let mut rack = Rack::default();
-    let chain = vec![Effect {
+    let mut chain = vec![Effect {
         plugin: None,
         kind: 1,
         enabled: true,
@@ -114,6 +114,11 @@ fn gate_suppresses_quiet_input_and_opens_for_voice() {
     let mut voice = [[0.1; 2]; N];
     rack.run(&mut voice, &chain);
     assert!(voice[N - 1][0] > 0.099);
+    chain[0].enabled = false;
+    rack.prepare(&chain);
+    let mut quiet = [[0.001; 2]; N];
+    rack.run(&mut quiet, &chain);
+    assert_eq!(quiet, [[0.001; 2]; N]);
 }
 #[test]
 fn inference_and_limiter() {

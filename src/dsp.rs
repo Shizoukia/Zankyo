@@ -27,6 +27,10 @@ impl Noise {
         }
     }
 }
+pub fn gate_db(amount: u8) -> f32 {
+    -65. + f32::from(amount.min(100)) * 0.5
+}
+
 struct Stage {
     path: Option<std::path::PathBuf>,
     insert: Option<crate::plugins::Insert>,
@@ -61,7 +65,7 @@ impl Stage {
             }
             return;
         }
-        let threshold = 10f32.powf((-65. + amount * 50.) / 20.);
+        let threshold = 10f32.powf(gate_db(fx.amount) / 20.);
         let ceiling = 10f32.powf(-amount * 0.6);
         let gain = 10f32.powf((amount - 0.5) * 1.2);
         for f in x {

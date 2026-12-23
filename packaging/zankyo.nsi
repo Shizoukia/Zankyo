@@ -78,7 +78,7 @@ Section "Zankyo"
 !endif
     WriteUninstaller "$INSTDIR\Uninstall.exe"
     WriteRegStr HKLM "${REGKEY}" "DisplayName" "Zankyo"
-    WriteRegStr HKLM "${REGKEY}" "DisplayVersion" "0.1.0"
+    WriteRegStr HKLM "${REGKEY}" "DisplayVersion" "0.1 Pre-Release"
     WriteRegStr HKLM "${REGKEY}" "DisplayIcon" "$INSTDIR\Zankyo.exe"
     WriteRegStr HKLM "${REGKEY}" "InstallLocation" "$INSTDIR"
     WriteRegStr HKLM "${REGKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
