@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Zankyo";
+"NSMicrophoneUsageDescription" = "Zankyo の仮想チャンネルと選択したマイクの音声を取り込み、この Mac 上で処理してミックスします。";
+"NSAudioCaptureUsageDescription" = "Zankyo の出力チャンネルと割り当てたアプリの再生音を取り込み、この Mac 上でミックスして出力します。";

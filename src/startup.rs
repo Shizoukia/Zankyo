@@ -265,15 +265,7 @@ impl Guide {
     }
     fn devices(&mut self, ui: &mut Ui, m: &mut Mixer) {
         line(ui, I::Globe, "界面语言", |ui| {
-            ui.select(
-                &mut m.cfg.language,
-                &[
-                    (String::new(), t("跟随系统")),
-                    ("zh".into(), "简体中文"),
-                    ("en".into(), "English"),
-                ],
-            )
-            .w(246);
+            ui.select(&mut m.cfg.language, &lang::choices()).w(246);
         });
         ui.separator();
         let mut choices = vec![("default".to_owned(), m.state.monitor_label().to_owned())];

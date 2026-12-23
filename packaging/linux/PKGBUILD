@@ -9,6 +9,7 @@ depends=('glibc' 'gcc-libs' 'libpulse' 'libxcb' 'libx11' 'libxi' 'libxrandr' 'li
 optdepends=('pipewire-pulse: PulseAudio server for PipeWire'
             'pulseaudio: standalone audio server'
             'xdg-desktop-portal: native file chooser'
+            'noto-fonts-cjk: Chinese, Japanese and Korean text'
             'pavucontrol: audio settings')
 options=('!strip' '!debug')
 

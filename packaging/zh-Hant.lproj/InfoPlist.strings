@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Zankyo";
+"NSMicrophoneUsageDescription" = "擷取 Zankyo 虛擬通道和所選麥克風的音訊，在這台 Mac 上處理和混音。";
+"NSAudioCaptureUsageDescription" = "擷取 Zankyo 輸出通道和已指派應用程式播放的聲音，在這台 Mac 上混音和輸出。";

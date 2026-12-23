@@ -61,6 +61,37 @@ pub(crate) fn test_mixer(path: PathBuf) -> Mixer {
 }
 
 #[test]
+fn language_changes_apply_to_settings_and_first_run() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut app = test_mixer(dir.path().join("mixer.json"));
+    let mut ctx = cpui::Context::new(app.cfg.themes().0);
+    let mut screen = cpui::Offscreen::new(940., 560., 1.).unwrap();
+    for (code, label) in [("zh-Hant", "設定"), ("ja", "設定"), ("ko", "설정")] {
+        let before = app.cfg.clone();
+        app.cfg.language = code.into();
+        app.persist(&before).unwrap();
+        assert_eq!(load(&app.path).unwrap().language, code);
+        assert_eq!(t("设置"), label);
+        for (page, tab, name) in [(7, 0, "settings"), (7, 1, "devices"), (0, 0, "mixer")] {
+            app.nav.current.page = page;
+            app.nav.current.tab = tab;
+            for _ in 0..3 {
+                ctx.frame(&mut screen, &mut app);
+            }
+            snapshot(&screen, &format!("{code}-{name}"));
+        }
+        app.cfg.setup_done = false;
+        app.startup = startup::Startup::new(&app.cfg, true);
+        for _ in 0..3 {
+            ctx.frame(&mut screen, &mut app);
+        }
+        assert!(NEXT.get().w > 0.);
+        snapshot(&screen, &format!("{code}-guide"));
+        app.startup = Default::default();
+    }
+}
+
+#[test]
 fn quit_can_be_cancelled_then_confirmed_once() {
     let dir = tempfile::tempdir().unwrap();
     let mut app = test_mixer(dir.path().join("mixer.json"));

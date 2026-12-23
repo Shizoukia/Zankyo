@@ -316,3 +316,5 @@ release-page = 查看发布页
 track-color = 通道颜色
 master-color = 主控颜色
 theme-color-default = 跟随主题色
+no-active-output = 无可用输出
+loopback-blocked = 已阻止回环输入

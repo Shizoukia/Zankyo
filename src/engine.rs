@@ -498,7 +498,7 @@ fn routes(cfg: &Config, status: &mut Status, list: &[Source]) -> BTreeMap<String
         routes.insert(key, Route::Output(id));
     }
     if routes.is_empty() {
-        status.errors.push("No active output".into());
+        status.errors.push(crate::t("无可用输出").into());
         return routes;
     }
     for (i, mic) in cfg.mic_tracks() {
@@ -511,12 +511,12 @@ fn routes(cfg: &Config, status: &mut Status, list: &[Source]) -> BTreeMap<String
                 .iter()
                 .any(|output| status.cables.feeds_back(output, id))
             {
-                status.errors.push("Loopback input blocked".into());
+                status.errors.push(crate::t("已阻止回环输入").into());
                 continue;
             }
             #[cfg(target_os = "linux")]
             if id.starts_with("zankyo_") || id.ends_with(".monitor") || id.starts_with('@') {
-                status.errors.push("Loopback input blocked".into());
+                status.errors.push(crate::t("已阻止回环输入").into());
                 continue;
             }
             if status.channels.reserved(id)
@@ -530,7 +530,7 @@ fn routes(cfg: &Config, status: &mut Status, list: &[Source]) -> BTreeMap<String
                                 .any(|token| name.to_lowercase().contains(token))
                     })
             {
-                status.errors.push("Loopback input blocked".into());
+                status.errors.push(crate::t("已阻止回环输入").into());
                 continue;
             }
             routes.insert(mic_key(i, id), Route::Input(id.clone(), i));

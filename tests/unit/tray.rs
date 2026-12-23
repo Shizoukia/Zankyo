@@ -63,10 +63,17 @@ fn menu_reflects_language_and_live_audio_state() {
         if title.contains("Stream volume") && title.contains("37%") && items.iter().any(|item|
         matches!(item, Entry::Item(_, Event::Audio(StreamGain(Mute)), Some(true))))))
     );
-    lang::select("zh");
-    assert!(
-        menu(&cfg)
-            .iter()
-            .any(|e| matches!(e, Entry::Item(label, Event::Visit(7, 3), None) if label == "关于"))
-    );
+    for (code, about) in [
+        ("zh", "关于"),
+        ("zh-Hant", "關於"),
+        ("ja", "Zankyo について"),
+        ("ko", "정보"),
+    ] {
+        lang::select(code);
+        assert!(
+            menu(&cfg).iter().any(
+                |e| matches!(e, Entry::Item(label, Event::Visit(7, 3), None) if label == about)
+            )
+        );
+    }
 }

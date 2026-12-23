@@ -6,5 +6,6 @@ Priority: optional
 Maintainer: Zankyo <zankyo@localhost>
 Depends: libc6 (>= 2.28), libgcc-s1, libpulse0, libxcb1, libx11-6, libx11-xcb1, libxi6, libxrandr2, libxcursor1, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libfontconfig1
 Recommends: pipewire-pulse | pulseaudio, xdg-desktop-portal, pavucontrol
+Suggests: fonts-noto-cjk
 Description: Desktop audio mixer for PipeWire and PulseAudio
  Mix applications and microphones with independent monitoring and stream outputs.

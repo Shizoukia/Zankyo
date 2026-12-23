@@ -24,21 +24,38 @@ ShowUninstDetails show
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_UNPAGE_FINISH
-!insertmacro MUI_LANGUAGE "SimpChinese"
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "SimpChinese"
+!insertmacro MUI_LANGUAGE "TradChinese"
+!insertmacro MUI_LANGUAGE "Japanese"
+!insertmacro MUI_LANGUAGE "Korean"
 
+LangString RequiresX64 ${LANG_ENGLISH} "Zankyo requires Windows x64."
+LangString RequiresX64 ${LANG_SIMPCHINESE} "Zankyo 需要 x64 版 Windows。"
+LangString RequiresX64 ${LANG_TRADCHINESE} "Zankyo 需要 x64 版 Windows。"
+LangString RequiresX64 ${LANG_JAPANESE} "Zankyo には x64 版 Windows が必要です。"
+LangString RequiresX64 ${LANG_KOREAN} "Zankyo를 사용하려면 x64 버전의 Windows가 필요합니다."
 LangString QuitFirst ${LANG_SIMPCHINESE} "请从托盘选择「停止并退出」，再点击重试。"
+LangString QuitFirst ${LANG_TRADCHINESE} "請在 Zankyo 系統匣選單中選取「停止並結束」，再按「重試」。"
+LangString QuitFirst ${LANG_JAPANESE} "Zankyo のトレイメニューで「停止して終了」を選び、もう一度お試しください。"
+LangString QuitFirst ${LANG_KOREAN} "Zankyo 트레이 메뉴에서 ‘중지하고 종료’를 선택한 후 다시 시도하세요."
 LangString QuitFirst ${LANG_ENGLISH} "Choose Stop and Quit in the Zankyo tray menu, then retry."
 LangString DriverError ${LANG_SIMPCHINESE} "操作未完成，请检查详细日志后重试。"
+LangString DriverError ${LANG_TRADCHINESE} "操作未完成，請查看詳細記錄後再試一次。"
+LangString DriverError ${LANG_JAPANESE} "操作を完了できませんでした。詳細を確認してやり直してください。"
+LangString DriverError ${LANG_KOREAN} "작업을 완료하지 못했습니다. 세부 정보를 확인한 후 다시 시도하세요."
 LangString DriverError ${LANG_ENGLISH} "Operation failed. Check the details and try again."
 LangString RemoveData ${LANG_SIMPCHINESE} "同时永久删除以下用户的混音设置、场景、预设和快捷键？$\r$\n$0"
+LangString RemoveData ${LANG_TRADCHINESE} "也要永久刪除下列使用者的混音設定、場景、預設組和快捷鍵嗎？$\r$\n$0"
+LangString RemoveData ${LANG_JAPANESE} "次のユーザーのミキサー設定、シーン、プリセット、ショートカットも完全に削除しますか？$\r$\n$0"
+LangString RemoveData ${LANG_KOREAN} "다음 사용자의 믹서 설정, 장면, 프리셋, 단축키도 영구적으로 삭제할까요?$\r$\n$0"
 LangString RemoveData ${LANG_ENGLISH} "Also permanently delete settings, scenes, presets and shortcuts for this profile?$\r$\n$0"
 
 !macro CheckHost
     SetRegView 64
     StrCpy $INSTDIR "$PROGRAMFILES64\Zankyo"
     ${IfNot} ${IsNativeAMD64}
-        MessageBox MB_ICONSTOP "Zankyo requires Windows x64." /SD IDOK
+        MessageBox MB_ICONSTOP "$(RequiresX64)" /SD IDOK
         Abort
     ${EndIf}
     check_running:

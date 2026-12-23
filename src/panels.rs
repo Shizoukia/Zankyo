@@ -313,15 +313,7 @@ impl Mixer {
     fn appearance_settings(&mut self, ui: &mut Ui) {
         group(ui, t("外观"), |ui| {
             row(ui, t("界面语言"), |ui| {
-                ui.select(
-                    &mut self.cfg.language,
-                    &[
-                        (String::new(), t("跟随系统")),
-                        ("zh".to_owned(), "简体中文"),
-                        ("en".to_owned(), "English"),
-                    ],
-                )
-                .w(170);
+                ui.select(&mut self.cfg.language, &lang::choices()).w(170);
             });
             ui.separator();
             row(ui, t("明暗"), |ui| {

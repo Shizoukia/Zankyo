@@ -316,3 +316,5 @@ release-page = View releases
 track-color = Channel color
 master-color = Master color
 theme-color-default = Use theme color
+no-active-output = No active output
+loopback-blocked = Loopback input blocked

@@ -24,7 +24,7 @@ install -m 644 packaging/LICENSE.Sonora "$app/Contents/Resources/LICENSE.Sonora"
 install -m 644 packaging/Info.plist "$app/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Merge $stage/icon.plist" "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
-for lang in en zh-Hans; do
+for lang in en zh-Hans zh-Hant ja ko; do
     dest="$app/Contents/Resources/$lang.lproj"
     mkdir -p "$dest"
     install -m 644 "packaging/$lang.lproj/InfoPlist.strings" "$dest/InfoPlist.strings"
